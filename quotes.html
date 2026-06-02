@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GUAS — AI Inquiry Responder</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --gold:#C9A84C;--gold-light:#E8C96A;--dark:#0E0E0E;
+  --surface:#161616;--surface2:#202020;--border:rgba(201,168,76,0.2);
+  --text:#F0EDE6;--muted:#777;--success:#4CAF82;
+}
+body{background:var(--dark);color:var(--text);font-family:'DM Sans','Helvetica Neue',sans-serif;min-height:100vh;padding:0 0 80px}
+.wrap{max-width:680px;margin:0 auto;padding:26px 18px}
+
+.header{text-align:center;margin-bottom:28px;padding-bottom:22px;border-bottom:1px solid var(--border)}
+.badge{display:inline-flex;align-items:center;gap:8px;background:rgba(201,168,76,0.08);border:1px solid var(--border);border-radius:100px;padding:7px 16px;margin-bottom:14px}
+.badge-dot{width:7px;height:7px;background:var(--gold);border-radius:50%;animation:pulse 2s infinite}
+.badge-text{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--gold);text-transform:uppercase}
+.title{font-family:'Playfair Display',serif;font-size:clamp(24px,6vw,34px);line-height:1.15;margin-bottom:6px}
+.title em{font-style:italic;color:var(--gold)}
+.subtitle{font-size:13px;color:var(--muted)}
+
+#apiSection{border-radius:12px;padding:18px;margin-bottom:14px;border:1px solid var(--border);background:rgba(201,168,76,0.05)}
+#apiSection.saved{border-color:rgba(76,175,130,0.3);background:rgba(76,175,130,0.04)}
+.api-row{display:flex;gap:10px;align-items:center}
+.api-row input{flex:1;background:var(--surface2);border:1px solid rgba(255,255,255,0.08);border-radius:8px;color:var(--text);font-family:inherit;font-size:14px;padding:10px 13px;outline:none;-webkit-appearance:none;letter-spacing:1px}
+.api-row input:focus{border-color:var(--gold)}
+.save-btn{background:var(--gold);border:none;border-radius:8px;color:#0E0E0E;font-family:inherit;font-size:13px;font-weight:700;padding:10px 18px;cursor:pointer;white-space:nowrap}
+.api-hint{font-size:12px;color:var(--muted);margin-top:7px}
+.api-ok{font-size:13px;color:var(--success)}
+.api-change{background:none;border:none;color:var(--gold);font-family:inherit;font-size:12px;cursor:pointer;text-decoration:underline;margin-top:5px;display:block;padding:0}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:14px}
+.card-title{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.full{grid-column:1/-1}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:500}
+input[type=text],input[type=number],input[type=password],select,textarea{
+  width:100%;background:var(--surface2);border:1px solid rgba(255,255,255,0.07);
+  border-radius:8px;color:var(--text);font-family:inherit;font-size:15px;
+  padding:11px 13px;outline:none;-webkit-appearance:none;appearance:none;transition:border-color 0.18s
+}
+input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:34px}
+select option{background:#1a1a1a}
+textarea{resize:vertical;min-height:88px}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.chip{background:var(--surface2);border:1px solid rgba(255,255,255,0.07);border-radius:100px;color:var(--muted);font-family:inherit;font-size:13px;padding:8px 16px;cursor:pointer;transition:all 0.18s}
+.chip.active{background:rgba(201,168,76,0.12);border-color:var(--gold);color:var(--gold)}
+
+.cost-box{background:rgba(201,168,76,0.06);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-top:14px;display:none}
+.cost-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.cost-row{display:flex;justify-content:space-between;font-size:13px;color:#bbb;padding:3px 0}
+.cost-total{display:flex;justify-content:space-between;font-size:15px;font-weight:700;color:var(--text);border-top:1px solid var(--border);margin-top:8px;padding-top:8px}
+.cost-note{font-size:11px;color:#555;margin-top:8px;font-style:italic}
+
+.gen-btn{width:100%;background:linear-gradient(135deg,var(--gold),var(--gold-light));border:none;border-radius:12px;color:#0E0E0E;font-family:inherit;font-size:16px;font-weight:700;padding:18px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:10px}
+.gen-btn:active{transform:scale(0.98)}
+.gen-btn:disabled{opacity:0.5;cursor:not-allowed}
+.spinner{width:18px;height:18px;border:2.5px solid rgba(0,0,0,0.2);border-top-color:#000;border-radius:50%;animation:spin 0.7s linear infinite;display:none}
+
+.error-box{background:rgba(220,60,60,0.08);border:1px solid rgba(220,60,60,0.3);border-radius:8px;color:#FF8A8A;font-size:14px;padding:12px 14px;margin-top:12px;display:none}
+
+.output-card{background:var(--surface);border:1px solid rgba(201,168,76,0.4);border-radius:12px;padding:20px;margin-top:14px;display:none;animation:fadeUp 0.35s ease}
+.output-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.output-label{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:700;letter-spacing:2px;color:var(--gold);text-transform:uppercase}
+.check{background:var(--success);border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:#fff}
+.copy-btn{background:rgba(201,168,76,0.1);border:1px solid var(--border);border-radius:8px;color:var(--gold);font-family:inherit;font-size:13px;font-weight:500;padding:8px 16px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.2s}
+.copy-btn.copied{color:var(--success);border-color:rgba(76,175,130,0.4);background:rgba(76,175,130,0.08)}
+.output-text{font-size:15px;line-height:1.78;color:#D0CCC4;white-space:pre-wrap;border-top:1px solid var(--border);padding-top:14px}
+.regen-btn{width:100%;background:transparent;border:1px solid rgba(255,255,255,0.07);border-radius:8px;color:var(--muted);font-family:inherit;font-size:13px;padding:10px;cursor:pointer;margin-top:14px;transition:all 0.18s}
+.regen-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+.tip{text-align:center;font-size:12px;color:#333;margin-top:24px;line-height:1.6}
+
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.85)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+input::placeholder,textarea::placeholder{color:#3a3a3a}
+
+#spiritsRow{display:none;margin-top:14px}
+
+@media(max-width:500px){.grid{grid-template-columns:1fr}.full{grid-column:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="badge"><div class="badge-dot"></div><span class="badge-text">Give Us A Shot Bartending</span></div>
+    <div class="title">AI Inquiry <em>Responder</em></div>
+    <div class="subtitle">Full breakdown · personalized reply · cost estimate</div>
+  </div>
+
+  <!-- API Key -->
+  <div id="apiSection">
+    <div class="card-title" style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:12px;">Anthropic API Key</div>
+    <div id="apiInputArea">
+      <div class="api-row">
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button class="save-btn" onclick="saveKey()">Save</button>
+      </div>
+      <div class="api-hint" id="apiHint">Saved to this browser only — never shared. Get your key at console.anthropic.com</div>
+    </div>
+    <div id="apiSavedArea" style="display:none">
+      <div class="api-ok">✓ API key saved — ready to generate replies</div>
+      <button class="api-change" onclick="changeKey()">Change API key</button>
+    </div>
+  </div>
+
+  <!-- Event Details -->
+  <div class="card">
+    <div class="card-title">Client & Event Details</div>
+    <div class="grid">
+      <div><label>Client First Name</label><input type="text" id="clientName" placeholder="e.g. Sarah" autocorrect="off"></div>
+      <div><label>Event Type</label>
+        <select id="eventType">
+          <option value="">Select...</option>
+          <option>Wedding</option><option>Wedding Reception</option><option>Corporate Event</option>
+          <option>Birthday Party</option><option>Graduation Party</option><option>Holiday Party</option>
+          <option>Backyard Party</option><option>Fundraiser / Gala</option><option>Rehearsal Dinner</option><option>Other</option>
+        </select>
+      </div>
+      <div><label>Event Date</label><input type="text" id="eventDate" placeholder="e.g. July 12, 2025"></div>
+      <div><label>Start Time</label><input type="text" id="eventTime" placeholder="e.g. 5:00 PM"></div>
+      <div><label>Hours of Service</label><input type="number" id="hours" placeholder="e.g. 5" min="1" max="16" oninput="updateCost()"></div>
+      <div><label>Guest Count</label><input type="number" id="guests" placeholder="e.g. 100" min="1" oninput="updateCost()"></div>
+      <div><label>Location / Venue</label><input type="text" id="location" placeholder="e.g. Stillwater, MN"></div>
+      <div><label>Miles from Zip 55043</label><input type="number" id="miles" placeholder="e.g. 30" min="0" oninput="updateCost()"></div>
+      <div class="full"><label>Bags of Ice Needed</label><input type="number" id="ice" placeholder="e.g. 4" min="0" oninput="updateCost()"></div>
+    </div>
+  </div>
+
+  <!-- Package -->
+  <div class="card">
+    <div class="card-title">Package</div>
+    <div class="chips">
+      <button class="chip active" data-pkg="bartender-only" onclick="setPkg(this)">Bartender Only</button>
+      <button class="chip" data-pkg="with-supplies" onclick="setPkg(this)">Bartender + Supplies</button>
+      <button class="chip" data-pkg="not-sure" onclick="setPkg(this)">Not Sure Yet</button>
+    </div>
+    <div id="spiritsRow">
+      <label style="margin-bottom:8px">Spirits being served?</label>
+      <div class="chips">
+        <button class="chip" data-spirits="yes" onclick="setSpirits(this)">Yes — spirits included</button>
+        <button class="chip active" data-spirits="no" onclick="setSpirits(this)">Beer & wine only</button>
+      </div>
+    </div>
+    <div class="cost-box" id="costBox">
+      <div class="cost-label">Estimated Cost</div>
+      <div id="costRows"></div>
+      <div class="cost-note">* Estimate only. Final quote confirmed once all details are locked in.</div>
+    </div>
+  </div>
+
+  <!-- Tone -->
+  <div class="card">
+    <div class="card-title">Reply Tone</div>
+    <div class="chips">
+      <button class="chip active" data-tone="warm" onclick="setTone(this)">Warm & Welcoming</button>
+      <button class="chip" data-tone="professional" onclick="setTone(this)">Professional</button>
+      <button class="chip" data-tone="excited" onclick="setTone(this)">Excited & Fun</button>
+      <button class="chip" data-tone="brief" onclick="setTone(this)">Short & Sweet</button>
+    </div>
+  </div>
+
+  <!-- Message -->
+  <div class="card">
+    <div class="card-title">Their Message</div>
+    <textarea id="clientMsg" placeholder="Paste the client's HoneyBook inquiry message here..."></textarea>
+  </div>
+
+  <!-- Generate -->
+  <button class="gen-btn" id="genBtn" onclick="generate()">
+    <div class="spinner" id="spinner"></div>
+    <span id="btnLabel">✦ Generate Full Reply</span>
+  </button>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Output -->
+  <div class="output-card" id="outputCard">
+    <div class="output-top">
+      <div class="output-label"><div class="check">✓</div>Reply Ready</div>
+      <button class="copy-btn" id="copyBtn" onclick="copyText()">📋 Copy</button>
+    </div>
+    <div class="output-text" id="outputText"></div>
+    <button class="regen-btn" onclick="generate()">↻ Regenerate with different wording</button>
+  </div>
+
+  <p class="tip">Paste directly into HoneyBook · always give it a quick read before sending</p>
+</div>
+
+<script>
+var currentPkg = 'bartender-only';
+var currentTone = 'warm';
+var spiritsServed = false;
+
+// API Key
+function loadKey() {
+  try {
+    var k = localStorage.getItem('guas_api_key');
+    if (k) { showSaved(); return k; }
+  } catch(e) {}
+  return null;
+}
+function saveKey() {
+  var v = document.getElementById('apiKeyInput').value.trim();
+  if (!v.startsWith('sk-ant-')) {
+    document.getElementById('apiHint').textContent = '⚠ Key should start with sk-ant- — check and try again';
+    document.getElementById('apiHint').style.color = '#FF8A8A';
+    return;
+  }
+  try { localStorage.setItem('guas_api_key', v); } catch(e) {}
+  showSaved();
+}
+function showSaved() {
+  document.getElementById('apiInputArea').style.display = 'none';
+  document.getElementById('apiSavedArea').style.display = 'block';
+  document.getElementById('apiSection').classList.add('saved');
+}
+function changeKey() {
+  try { localStorage.removeItem('guas_api_key'); } catch(e) {}
+  document.getElementById('apiKeyInput').value = '';
+  document.getElementById('apiInputArea').style.display = 'block';
+  document.getElementById('apiSavedArea').style.display = 'none';
+  document.getElementById('apiSection').classList.remove('saved');
+  document.getElementById('apiHint').textContent = 'Saved to this browser only — never shared.';
+  document.getElementById('apiHint').style.color = '';
+}
+loadKey();
+
+// Selectors
+function setPkg(btn) {
+  document.querySelectorAll('[data-pkg]').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  currentPkg = btn.getAttribute('data-pkg');
+  document.getElementById('spiritsRow').style.display = (currentPkg === 'with-supplies') ? 'block' : 'none';
+  updateCost();
+}
+function setTone(btn) {
+  document.querySelectorAll('[data-tone]').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  currentTone = btn.getAttribute('data-tone');
+}
+function setSpirits(btn) {
+  document.querySelectorAll('[data-spirits]').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  spiritsServed = (btn.getAttribute('data-spirits') === 'yes');
+  updateCost();
+}
+
+// Pricing
+function updateCost() {
+  var hours = parseFloat(document.getElementById('hours').value) || 0;
+  var guests = parseInt(document.getElementById('guests').value) || 0;
+  var miles = parseFloat(document.getElementById('miles').value) || 0;
+  var ice = parseInt(document.getElementById('ice').value) || 0;
+
+  if (!hours && !guests && !ice && !miles) {
+    document.getElementById('costBox').style.display = 'none';
+    return;
+  }
+
+  var items = [], total = 0;
+
+  items.push({ label: 'Base rate (up to 5 hrs)', amt: 325 });
+  total += 325;
+
+  if (hours > 5) {
+    var extra = (hours - 5) * 75;
+    items.push({ label: 'Extra hours (' + (hours-5) + ' hr × $75)', amt: extra });
+    total += extra;
+  }
+  if (miles > 25) {
+    items.push({ label: 'Destination fee (' + miles + ' mi)', amt: 50 });
+    total += 50;
+  }
+  if (currentPkg === 'with-supplies' && guests > 0) {
+    var rate = spiritsServed ? 5.95 : 4.95;
+    var supAmt = guests * rate;
+    items.push({ label: 'Supplies (' + guests + ' guests × $' + rate + (spiritsServed ? ' w/spirits' : '') + ')', amt: supAmt });
+    total += supAmt;
+  }
+  if (ice > 0) {
+    var iceAmt = ice * 12;
+    items.push({ label: 'Ice (' + ice + ' bags × $12)', amt: iceAmt });
+    total += iceAmt;
+  }
+
+  var html = items.map(function(i){
+    return '<div class="cost-row"><span>' + i.label + '</span><span>$' + i.amt.toFixed(2) + '</span></div>';
+  }).join('');
+  html += '<div class="cost-total"><span>Estimated Total</span><span>$' + total.toFixed(2) + '</span></div>';
+
+  document.getElementById('costRows').innerHTML = html;
+  document.getElementById('costBox').style.display = 'block';
+}
+
+// Tone descriptions
+var toneDesc = {
+  warm: 'warm, friendly, and welcoming — like a trusted friend in the industry',
+  professional: 'professional and polished, yet personable',
+  excited: 'enthusiastic and fun — this is a celebration after all!',
+  brief: 'concise and to the point — friendly but short'
+};
+
+// Generate
+async function generate() {
+  var apiKey;
+  try { apiKey = localStorage.getItem('guas_api_key'); } catch(e) { apiKey = null; }
+  if (!apiKey) apiKey = document.getElementById('apiKeyInput').value.trim();
+  if (!apiKey) { showError('Please enter and save your Anthropic API key first.'); return; }
+
+  var clientName = document.getElementById('clientName').value.trim();
+  var eventType  = document.getElementById('eventType').value;
+  var eventDate  = document.getElementById('eventDate').value.trim();
+  var eventTime  = document.getElementById('eventTime').value.trim();
+  var hours      = document.getElementById('hours').value.trim();
+  var guests     = document.getElementById('guests').value.trim();
+  var location   = document.getElementById('location').value.trim();
+  var miles      = document.getElementById('miles').value.trim();
+  var ice        = document.getElementById('ice').value.trim();
+  var clientMsg  = document.getElementById('clientMsg').value.trim();
+
+  if (!clientName && !eventType && !clientMsg) {
+    showError('Fill in at least a client name, event type, or their message.');
+    return;
+  }
+
+  hideError(); setLoading(true);
+
+  // Build cost text
+  var hoursN  = parseFloat(hours)||0;
+  var guestsN = parseInt(guests)||0;
+  var milesN  = parseFloat(miles)||0;
+  var iceN    = parseInt(ice)||0;
+  var costLines = [], costTotal = 0;
+  costLines.push('  • Base rate (up to 5 hrs): $325.00'); costTotal += 325;
+  if (hoursN > 5) { var ex=(hoursN-5)*75; costLines.push('  • Extra hours ('+(hoursN-5)+' hr × $75): $'+ex.toFixed(2)); costTotal+=ex; }
+  if (milesN > 25) { costLines.push('  • Destination fee: $50.00'); costTotal+=50; }
+  if (currentPkg==='with-supplies' && guestsN>0) { var r=spiritsServed?5.95:4.95; var sa=guestsN*r; costLines.push('  • Supplies ('+guestsN+' guests × $'+r+'): $'+sa.toFixed(2)); costTotal+=sa; }
+  if (iceN>0) { var ia=iceN*12; costLines.push('  • Ice ('+iceN+' bags × $12): $'+ia.toFixed(2)); costTotal+=ia; }
+  var costText = (costLines.length > 0)
+    ? costLines.join('\n') + '\n  ESTIMATED TOTAL: $' + costTotal.toFixed(2)
+    : 'Not enough info to calculate — note that a custom quote will follow.';
+
+  var pkgLabel = currentPkg==='bartender-only' ? 'Bartender Only'
+    : currentPkg==='with-supplies' ? 'Bartender with Supplies ('+(spiritsServed?'spirits included':'beer & wine only')+')'
+    : 'Not specified yet';
+
+  var details = [
+    clientName && ('Client name: ' + clientName),
+    eventType  && ('Event type: ' + eventType),
+    eventDate  && ('Event date: ' + eventDate),
+    eventTime  && ('Start time: ' + eventTime),
+    hours      && ('Hours of service: ' + hours),
+    guests     && ('Guest count: ' + guests),
+    location   && ('Location: ' + location),
+    miles      && ('Miles from base (zip 55043): ' + miles),
+    ice        && ('Ice bags needed: ' + ice),
+    'Package interest: ' + pkgLabel,
+    clientMsg  && ('Client\'s message: "' + clientMsg + '"'),
+  ].filter(Boolean).join('\n');
+
+  var prompt = 'You are responding to a new event inquiry on behalf of Give Us A Shot Bartending — a professional bartending company serving the Twin Cities, MN and western Wisconsin with 12+ years of experience. Services: bartender-only packages, bartender-with-supplies, mobile bar trailer, champagne carts, portable bars, glassware rentals, full bar service.\n\nPRICING:\n• Base: $325 for up to 5 hours\n• Extra hours: $75/hr after 5 hours\n• Destination fee: $50 if more than 25 miles from zip 55043\n• Ice: $12/bag\n• Supply package: $4.95/guest (beer & wine), $5.95/guest (spirits)\n\nWrite a ' + toneDesc[currentTone] + ' reply email with ALL of these sections:\n\n1. PERSONALIZED GREETING — Use their name, acknowledge event type and date, make them feel excited.\n2. EVENT SUMMARY — Recap what they\'re booking: event type, date, time, guest count, hours, location.\n3. RECOMMENDED PACKAGE — Recommend the best package and briefly explain why it fits.\n4. COST BREAKDOWN — Present this estimate clearly:\n' + costText + '\nNote this is an estimate; final quote confirmed once details are locked in.\n5. WHAT\'S INCLUDED — List 3-4 key inclusions for their package.\n6. NEXT STEPS — You\'ll follow up to finalize details and send a formal quote/contract through HoneyBook. Invite questions.\n7. WARM SIGN-OFF — Give Us A Shot Bartending Team, giveusashot.com, 651-354-2373.\n\nInquiry details:\n' + details + '\n\nWrite ONLY the email body. Start with the greeting. Use clear spacing between sections. Do NOT use brackets like [NAME].';
+
+  try {
+    var res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-4-6',
+        max_tokens: 1500,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    var data = await res.json();
+    if (data.error) { showError('API error: ' + (data.error.message || JSON.stringify(data.error))); return; }
+    var text = data && data.content && data.content[0] && data.content[0].text;
+    if (text) {
+      showOutput(text.trim());
+    } else {
+      showError('No response received. Please try again.');
+    }
+  } catch(err) {
+    showError('Connection error: ' + err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function setLoading(on) {
+  document.getElementById('genBtn').disabled = on;
+  document.getElementById('spinner').style.display = on ? 'block' : 'none';
+  document.getElementById('btnLabel').textContent = on ? 'Generating...' : '✦ Generate Full Reply';
+}
+function showOutput(text) {
+  var card = document.getElementById('outputCard');
+  document.getElementById('outputText').textContent = text;
+  card.style.display = 'block';
+  setTimeout(function(){ card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+  var btn = document.getElementById('copyBtn');
+  btn.classList.remove('copied');
+  btn.textContent = '📋 Copy';
+}
+function copyText() {
+  var text = document.getElementById('outputText').textContent;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(function(){
+      markCopied();
+    }).catch(function(){ fallbackCopy(text); });
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text) {
+  var el = document.getElementById('outputText');
+  var range = document.createRange();
+  range.selectNodeContents(el);
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  try { document.execCommand('copy'); } catch(e) {}
+  sel.removeAllRanges();
+  markCopied();
+}
+function markCopied() {
+  var btn = document.getElementById('copyBtn');
+  btn.classList.add('copied');
+  btn.textContent = '✓ Copied!';
+  setTimeout(function(){ btn.classList.remove('copied'); btn.textContent = '📋 Copy'; }, 2500);
+}
+function showError(msg) { var el = document.getElementById('errorBox'); el.textContent = msg; el.style.display = 'block'; }
+function hideError() { document.getElementById('errorBox').style.display = 'none'; }
+</script>
+</body>
+</html>
